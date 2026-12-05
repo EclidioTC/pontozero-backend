@@ -1,5 +1,6 @@
 package mz.pontozero.api.service;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +10,9 @@ import mz.pontozero.api.dto.response.PlotResponse;
 import mz.pontozero.api.entity.Plot;
 import mz.pontozero.api.exception.ResourceNotFoundException;
 import mz.pontozero.api.repository.PlotRepository;
+import mz.pontozero.api.specification.PlotSpecifications;
+
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,10 +42,9 @@ public class PlotService {
         plot.setHasWaterAndPower(request.hasWaterAndPower());
         plot.setRoadAccess(request.roadAccess());
         plot.setDocumentStatus(
-            request.documentStatus() == null || request.documentStatus().isBlank()
-                ? "TO_VERIFY"
-                : request.documentStatus().trim().toUpperCase()
-        );
+                request.documentStatus() == null || request.documentStatus().isBlank()
+                        ? "TO_VERIFY"
+                        : request.documentStatus().trim().toUpperCase());
         plot.setVerificationStatus("PENDING_VERIFICATION");
         plot.setListingStatus("AVAILABLE");
         plot.setCreatedAt(now);
@@ -52,11 +55,27 @@ public class PlotService {
     }
 
     @Transactional(readOnly = true)
-    public List<PlotResponse> listAvailable() {
-        return plotRepository.findAllByListingStatusOrderByCreatedAtDesc("AVAILABLE")
-            .stream()
-            .map(this::toResponse)
-            .toList();
+    public List<PlotResponse> listAvailable(
+            String province,
+            String city,
+            String neighborhood,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            BigDecimal minArea,
+            String documentStatus) {
+        Specification<Plot> spec = PlotSpecifications.withFilters(
+                province,
+                city,
+                neighborhood,
+                minPrice,
+                maxPrice,
+                minArea,
+                documentStatus);
+
+        return plotRepository.findAll(spec)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -103,26 +122,25 @@ public class PlotService {
 
     private Plot findPlotOrThrow(UUID id) {
         return plotRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Terreno não encontrado com id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Terreno não encontrado com id: " + id));
     }
 
     private PlotResponse toResponse(Plot plot) {
         return new PlotResponse(
-            plot.getId(),
-            plot.getTitle(),
-            plot.getDescription(),
-            plot.getProvince(),
-            plot.getCity(),
-            plot.getNeighborhood(),
-            plot.getAreaSqm(),
-            plot.getFrontageMeters(),
-            plot.getPriceMzn(),
-            plot.isHasWaterAndPower(),
-            plot.getRoadAccess(),
-            plot.getDocumentStatus(),
-            plot.getVerificationStatus(),
-            plot.getListingStatus(),
-            plot.getCreatedAt()
-        );
+                plot.getId(),
+                plot.getTitle(),
+                plot.getDescription(),
+                plot.getProvince(),
+                plot.getCity(),
+                plot.getNeighborhood(),
+                plot.getAreaSqm(),
+                plot.getFrontageMeters(),
+                plot.getPriceMzn(),
+                plot.isHasWaterAndPower(),
+                plot.getRoadAccess(),
+                plot.getDocumentStatus(),
+                plot.getVerificationStatus(),
+                plot.getListingStatus(),
+                plot.getCreatedAt());
     }
 }

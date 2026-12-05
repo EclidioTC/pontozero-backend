@@ -1,6 +1,8 @@
 package mz.pontozero.api.controller;
 
 import jakarta.validation.Valid;
+
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import mz.pontozero.api.dto.request.CreatePlotRequest;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -35,8 +38,23 @@ public class PlotController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PlotResponse>> listAvailable() {
-        return ResponseEntity.ok(plotService.listAvailable());
+    public ResponseEntity<List<PlotResponse>> listAvailable(
+            @RequestParam(required = false) String province,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String neighborhood,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) BigDecimal minArea,
+            @RequestParam(required = false) String documentStatus) {
+        List<PlotResponse> plots = plotService.listAvailable(
+                province,
+                city,
+                neighborhood,
+                minPrice,
+                maxPrice,
+                minArea,
+                documentStatus);
+        return ResponseEntity.ok(plots);
     }
 
     @GetMapping("/{id}")
@@ -46,9 +64,8 @@ public class PlotController {
 
     @PutMapping("/{id}")
     public ResponseEntity<PlotResponse> update(
-        @PathVariable UUID id,
-        @Valid @RequestBody UpdatePlotRequest request
-    ) {
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdatePlotRequest request) {
         return ResponseEntity.ok(plotService.update(id, request));
     }
 
