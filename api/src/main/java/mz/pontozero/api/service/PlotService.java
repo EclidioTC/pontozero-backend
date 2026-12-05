@@ -4,8 +4,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import mz.pontozero.api.dto.request.CreatePlotRequest;
+import mz.pontozero.api.dto.request.UpdatePlotRequest;
 import mz.pontozero.api.dto.response.PlotResponse;
 import mz.pontozero.api.entity.Plot;
+import mz.pontozero.api.exception.ResourceNotFoundException;
 import mz.pontozero.api.repository.PlotRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,6 +57,53 @@ public class PlotService {
             .stream()
             .map(this::toResponse)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PlotResponse getById(UUID id) {
+        Plot plot = findPlotOrThrow(id);
+        return toResponse(plot);
+    }
+
+    @Transactional
+    public PlotResponse update(UUID id, UpdatePlotRequest request) {
+        Plot plot = findPlotOrThrow(id);
+
+        plot.setTitle(request.title().trim());
+        plot.setDescription(request.description());
+        plot.setProvince(request.province().trim());
+        plot.setCity(request.city().trim());
+        plot.setNeighborhood(request.neighborhood().trim());
+        plot.setAreaSqm(request.areaSqm());
+        plot.setFrontageMeters(request.frontageMeters());
+        plot.setPriceMzn(request.priceMzn());
+        plot.setHasWaterAndPower(request.hasWaterAndPower());
+        plot.setRoadAccess(request.roadAccess());
+
+        if (request.documentStatus() != null && !request.documentStatus().isBlank()) {
+            plot.setDocumentStatus(request.documentStatus().trim().toUpperCase());
+        }
+        if (request.verificationStatus() != null && !request.verificationStatus().isBlank()) {
+            plot.setVerificationStatus(request.verificationStatus().trim().toUpperCase());
+        }
+        if (request.listingStatus() != null && !request.listingStatus().isBlank()) {
+            plot.setListingStatus(request.listingStatus().trim().toUpperCase());
+        }
+
+        plot.setUpdatedAt(OffsetDateTime.now());
+        Plot saved = plotRepository.save(plot);
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        Plot plot = findPlotOrThrow(id);
+        plotRepository.delete(plot);
+    }
+
+    private Plot findPlotOrThrow(UUID id) {
+        return plotRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Terreno não encontrado com id: " + id));
     }
 
     private PlotResponse toResponse(Plot plot) {
